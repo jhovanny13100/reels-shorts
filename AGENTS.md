@@ -31,7 +31,7 @@ use the editor.
 
 ## Project rules
 
-- Media files live in private storage buckets and are shown through signed links created in `src/lib/media.ts`; never build public bucket URLs (the workspace blocks public buckets).
-- Reads of public content (feed, profiles, single video) use the browser Supabase client in `src/lib/videos.ts` behind route loaders; session-dependent data (my likes, my profile) loads client-side with `useQuery`, because the server has no session.
+- Media files live in private storage buckets; links for public pages are signed on the server in `src/lib/public-content.server.ts`, and `src/lib/media.ts` signs only the signed-in person's own files. Never build public bucket URLs.
+- Public content (feed, profiles, single video, comments) is read only through the server functions in `src/lib/public-content.functions.ts`, which use the admin client and return public fields only; tables and storage allow direct reads of the caller's own rows/files only, so never add `USING (true)` or anon read policies. Session-dependent data (my likes, my profile) loads client-side with `useQuery`.
 - `AuthProvider` in `src/hooks/use-auth.tsx` is the only auth-state listener; signed-in-only pages go under `src/routes/_authenticated/`.
 - Upload limits and username rules live in `src/lib/video-rules.ts` and must match the bucket limits and database constraints.
