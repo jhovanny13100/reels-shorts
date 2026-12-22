@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Film, Loader2, Upload } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
@@ -36,6 +36,14 @@ function UploadPage() {
   const [caption, setCaption] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const { data: canUpload } = useQuery({
+    queryKey: ["can-upload", user.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("has_role", { _user_id: user.id, _role: "uploader" });
+      if (error) throw error;
+      return data;
+    },
+  });
 
   useEffect(() => {
     if (!file) {
@@ -81,6 +89,22 @@ function UploadPage() {
     await queryClient.invalidateQueries({ queryKey: ["profile"] });
     toast.success("Tu video ya está publicado.");
     await navigate({ to: "/" });
+  }
+
+  if (canUpload === false) {
+    return (
+      <AppShell>
+        <div className="mx-auto flex h-full max-w-md flex-col items-center justify-center gap-3 px-6 text-center">
+          <span className="flex size-14 items-center justify-center rounded-full bg-card text-muted-foreground">
+            <Upload className="size-6" aria-hidden="true" />
+          </span>
+          <h1 className="font-display text-2xl font-extrabold tracking-tight">Subidas cerradas por ahora</h1>
+          <p className="text-sm text-muted-foreground">
+            De momento tu cuenta no puede publicar videos nuevos. Puedes seguir viendo, comentando y dando me gusta.
+          </p>
+        </div>
+      </AppShell>
+    );
   }
 
   return (
